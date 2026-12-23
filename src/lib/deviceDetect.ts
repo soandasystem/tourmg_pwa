@@ -4,7 +4,8 @@ import { writable } from 'svelte/store';
  * Detecta el tipo de dispositivo basado en el ancho de pantalla y user agent.
  * @returns {'mobile' | 'tablet' | 'desktop'}
  */
-export function getDeviceType() {
+export function getDeviceType(): 'mobile' | 'tablet' | 'desktop' {
+	if (typeof window === 'undefined') return 'desktop';
 	const width = window.innerWidth;
 	if (width < 768) return 'mobile';
 	if (width < 1200) {

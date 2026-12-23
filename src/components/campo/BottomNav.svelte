@@ -1,6 +1,7 @@
-<script>
-	import { navigate } from 'svelte-routing';
-	export let activePath = '';
+<script lang="ts">
+	import { goto } from '$app/navigation';
+
+	let { activePath = '' }: { activePath?: string } = $props();
 
 	const navItems = [
 		{ path: '/campo', icon: '🗺️', label: 'Trabajos' },
@@ -9,7 +10,7 @@
 		{ path: '/campo/identificacion', icon: '🪪', label: 'Identificar' }
 	];
 
-	function isActive(path) {
+	function isActive(path: string) {
 		return (
 			activePath.startsWith(path) &&
 			(path !== '/campo' || activePath === '/campo' || activePath.startsWith('/campo/trabajo'))
@@ -20,8 +21,9 @@
 <nav class="bottom-nav">
 	{#each navItems as item}
 		<button
+			type="button"
 			class="nav-item {isActive(item.path) ? 'active' : ''}"
-			on:click={() => navigate(item.path)}
+			onclick={() => goto(item.path)}
 		>
 			<span class="nav-icon">{item.icon}</span>
 			<span class="nav-label">{item.label}</span>

@@ -1,26 +1,28 @@
-<script>
-	import { onMount } from 'svelte';
-	import { navigate, useLocation } from 'svelte-routing';
+<script lang="ts">
+	import { onMount, type Snippet } from 'svelte';
+	import { goto } from '$app/navigation';
+	import { page } from '$app/state';
 	import { authStore } from '../../stores/auth';
 	import { deviceStore } from '../../lib/deviceDetect';
 	import BottomNav from './BottomNav.svelte';
 	import Sidebar from '../Sidebar.svelte';
 	import Header from '../Header.svelte';
 
-	const location = useLocation();
+	let { children }: { children?: Snippet } = $props();
 
 	// Protección de ruta: redirigir al login si no está autenticado
 	onMount(() => {
 		if (!$authStore.isAuthenticated) {
-			navigate('/login', { replace: true });
+			goto('/login', { replace: true });
 		}
 	});
 
-	$: device = $deviceStore;
-	$: currentPath = $location.pathname;
+	let device = $derived($deviceStore);
+	let currentPath = $derived(page.url.pathname);
 
 	// Usuario autenticado
-	$: user = $authStore.user;
+	let user = $derived($authStore.user);
+	let userInitial = $derived((user?.name || user?.username || '?')[0].toUpperCase());
 </script>
 
 {#if $authStore.isAuthenticated}
@@ -33,7 +35,7 @@
 				<main class="campo-content">
 					<div class="container-fluid py-3">
 						<div class="campo-card shadow-sm">
-							<slot />
+							{@render children?.()}
 						</div>
 					</div>
 				</main>
@@ -44,15 +46,15 @@
 		<div class="campo-tablet">
 			<header class="tablet-header">
 				<div class="tablet-header-content">
-					<button class="back-btn" on:click={() => history.back()}>←</button>
+					<button type="button" class="back-btn" onclick={() => history.back()}>←</button>
 					<span class="app-logo">🗺️ Campo</span>
 					<div class="header-user">
-						<span class="user-avatar">{user?.nombre?.[0] ?? '?'}</span>
+						<span class="user-avatar">{userInitial}</span>
 					</div>
 				</div>
 			</header>
 			<main class="tablet-content">
-				<slot />
+				{@render children?.()}
 			</main>
 			<BottomNav activePath={currentPath} />
 		</div>
@@ -60,7 +62,12 @@
 		<!-- Layout Móvil: fullscreen PWA con bottom nav -->
 		<div class="campo-mobile">
 			<header class="mobile-header">
-				<button class="back-btn-mobile" on:click={() => history.back()} aria-label="Volver">
+				<button
+					type="button"
+					class="back-btn-mobile"
+					onclick={() => history.back()}
+					aria-label="Volver"
+				>
 					<svg
 						width="20"
 						height="20"
@@ -73,10 +80,10 @@
 					</svg>
 				</button>
 				<span class="app-title-mobile">🗺️ Campo</span>
-				<div class="mobile-user-avatar">{user?.nombre?.[0] ?? '?'}</div>
+				<div class="mobile-user-avatar">{userInitial}</div>
 			</header>
 			<main class="mobile-content">
-				<slot />
+				{@render children?.()}
 			</main>
 			<BottomNav activePath={currentPath} />
 		</div>

@@ -1,75 +1,106 @@
 <!-- src/components/SearchableSelect.svelte -->
-<script>
-	import { createEventDispatcher, onMount, onDestroy } from 'svelte';
+<script lang="ts">
+	import { onMount, onDestroy, tick } from 'svelte';
+	import type { SelectItem } from './types';
 
-	export let id = '';
-	export let name = '';
-	export let value = '';
-	/** @type {Array<{ value: string|number, label: string, sublabel?: string }>} */
-	export let items = [];
-	export let placeholder = 'Seleccionar';
-	export let searchPlaceholder = 'Escribe para buscar...';
-	export let disabled = false;
-	export let loading = false;
-	export let loadingText = 'Cargando opciones...';
+	interface Props {
+		id?: string;
+		name?: string;
+		value?: string | number;
+		items?: SelectItem[];
+		placeholder?: string;
+		searchPlaceholder?: string;
+		disabled?: boolean;
+		loading?: boolean;
+		loadingText?: string;
+		onchange?: (detail: { value: string | number; item: SelectItem }) => void;
+	}
 
-	const dispatch = createEventDispatcher();
+	let {
+		id = '',
+		name = '',
+		value = $bindable(''),
+		items = [],
+		placeholder = 'Seleccionar',
+		searchPlaceholder = 'Escribe para buscar...',
+		disabled = false,
+		loading = false,
+		loadingText = 'Cargando opciones...',
+		onchange
+	}: Props = $props();
 
-	let isOpen = false;
-	let searchTerm = '';
-	let searchInputRef = null;
-	let containerRef = null;
+	// Estados internos
+	let isOpen = $state(false);
+	let searchTerm = $state('');
+
+	let searchInputRef = $state<HTMLInputElement | null>(null);
+	let containerRef: HTMLDivElement | null = null;
 
 	// Normalizar texto para búsqueda insensible a acentos
-	function normalizeStr(str) {
-		return (str || '')
+	function normalizeStr(str: string | number | null | undefined) {
+		return (str ?? '')
 			.toString()
 			.toLowerCase()
 			.normalize('NFD')
 			.replace(/[\u0300-\u036f]/g, '');
 	}
 
-	// Filtrar elementos según el término de búsqueda
-	$: filteredItems = (() => {
+	// Elemento seleccionado y etiqueta visible
+	let selectedItem = $derived(
+		items.find((item) => String(item.value) === String(value)) ?? null
+	);
+	let displayLabel = $derived(selectedItem ? selectedItem.label : placeholder);
+
+	// Filtrar elementos
+	let filteredItems = $derived.by(() => {
 		if (!searchTerm.trim()) return items;
+
 		const term = normalizeStr(searchTerm);
+
 		return items.filter((item) => {
-			const labelNorm = normalizeStr(item.label);
-			const valueNorm = normalizeStr(item.value);
-			const sublabelNorm = normalizeStr(item.sublabel);
-			return labelNorm.includes(term) || valueNorm.includes(term) || sublabelNorm.includes(term);
+			return (
+				normalizeStr(item.label).includes(term) ||
+				normalizeStr(item.value).includes(term) ||
+				normalizeStr(item.sublabel).includes(term)
+			);
 		});
-	})();
+	});
 
-	// Obtener la etiqueta del item seleccionado
-	$: selectedItem = items.find((i) => String(i.value) === String(value));
-	$: displayLabel = selectedItem ? selectedItem.label : placeholder;
-
-	function toggleDropdown() {
+	// Abrir y cerrar dropdown
+	async function toggleDropdown() {
 		if (disabled || loading) return;
+
 		isOpen = !isOpen;
+
 		if (isOpen) {
 			searchTerm = '';
-			setTimeout(() => {
-				if (searchInputRef) searchInputRef.focus();
-			}, 60);
+			await tick();
+			searchInputRef?.focus();
 		}
 	}
 
-	function selectOption(item) {
+	// Seleccionar opción
+	function selectOption(item: SelectItem) {
 		value = item.value;
 		isOpen = false;
 		searchTerm = '';
-		dispatch('change', { value: item.value, item });
+
+		// Comunicar selección al componente padre
+		onchange?.({
+			value: item.value,
+			item
+		});
 	}
 
-	function handleClickOutside(event) {
-		if (containerRef && !containerRef.contains(event.target)) {
+	// Cerrar al hacer clic fuera
+	function handleClickOutside(event: MouseEvent) {
+		if (containerRef && !containerRef.contains(event.target as Node)) {
 			isOpen = false;
 		}
 	}
 
-	function handleKeyDown(event) {
+	// Cerrar con Escape
+	function handleKeyDown(event: KeyboardEvent) {
 		if (event.key === 'Escape' && isOpen) {
 			isOpen = false;
 		}
@@ -94,7 +125,7 @@
 	<button
 		type="button"
 		class="form-control form-select-trigger {isOpen ? 'is-open' : ''}"
-		on:click={toggleDropdown}
+		onclick={toggleDropdown}
 		{disabled}
 	>
 		<span class="selected-text {!selectedItem ? 'text-muted' : 'text-dark'}">
@@ -125,13 +156,16 @@
 					placeholder={searchPlaceholder}
 					bind:value={searchTerm}
 					bind:this={searchInputRef}
-					on:click|stopPropagation
+					onclick={(e) => e.stopPropagation()}
 				/>
 				{#if searchTerm}
 					<button
 						type="button"
 						class="clear-search-btn"
-						on:click|stopPropagation={() => (searchTerm = '')}
+						onclick={(e) => {
+							e.stopPropagation();
+							searchTerm = '';
+						}}
 					>
 						&times;
 					</button>
@@ -149,7 +183,10 @@
 						<button
 							type="button"
 							class="option-item {String(item.value) === String(value) ? 'selected' : ''}"
-							on:click|stopPropagation={() => selectOption(item)}
+							onclick={(e) => {
+								e.stopPropagation();
+								selectOption(item);
+							}}
 						>
 							<span class="option-label text-truncate">
 								{item.label}

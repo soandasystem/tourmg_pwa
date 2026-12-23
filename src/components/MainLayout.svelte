@@ -1,27 +1,32 @@
 <script>
-	import { useLocation } from 'svelte-routing';
 	import { tenantStore } from '../stores/tenant';
 	import Sidebar from './Sidebar.svelte';
 	import Header from './Header.svelte';
 	import Footer from './Footer.svelte';
+	import { page } from '$app/state';
+	import { goto } from '$app/navigation';
 
-	const location = useLocation();
+	let { children } = $props();
+
+	const activePath = $derived(page.url.pathname);
 
 	// Sincronizar el idcl con la URL automáticamente
-	$: {
-		const path = $location.pathname;
+	$effect(() => {
+		const path = page.url.pathname;
 		const segments = path.split('/').filter(Boolean);
+
 		if (segments.length > 0) {
 			const potentialIdcl = segments[0];
+
 			if (potentialIdcl !== 'admin' && potentialIdcl !== 'login' && potentialIdcl !== 'index') {
 				tenantStore.set(potentialIdcl);
 			}
 		}
-	}
+	});
 </script>
 
 <div class="page-container">
-	<Sidebar activePath={$location.pathname} />
+	<Sidebar {activePath} />
 
 	<div class="main-content">
 		<Header />
@@ -30,7 +35,7 @@
 			<div class="container-fluid py-4 h-100">
 				<!-- CONTENEDOR CENTRAL DE FORMS -->
 				<div class="content-card shadow-sm">
-					<slot />
+					{@render children?.()}
 				</div>
 			</div>
 		</main>

@@ -10,11 +10,26 @@ export default defineConfig({
 				runes: ({ filename }) =>
 					filename.split(/[/\\]/).includes('node_modules') ? undefined : true
 			},
-
-			// adapter-auto only supports some environments, see https://svelte.dev/docs/kit/adapter-auto for a list.
-			// If your environment is not supported, or you settled on a specific environment, switch out the adapter.
-			// See https://svelte.dev/docs/kit/adapters for more information about adapters.
 			adapter: adapter()
 		})
-	]
+	],
+	server: {
+		// Permite que todos los subdominios de localhost accedan al servidor de desarrollo.
+		// Necesario para el esquema multi-tenant basado en subdominios.
+		allowedHosts: true,
+		proxy: {
+			'/proxy-api': {
+				target: 'https://tourmg-go.onrender.com',
+				changeOrigin: true,
+				secure: false,
+				rewrite: (path) => path.replace(/^\/proxy-api/, '/api'),
+				configure: (proxy) => {
+					proxy.on('proxyReq', (proxyReq) => {
+						// Reemplazar el header Host para que el backend de render.com lo acepte correctamente
+						proxyReq.setHeader('Host', 'tourmg-go.onrender.com');
+					});
+				}
+			}
+		}
+	}
 });

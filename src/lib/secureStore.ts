@@ -40,6 +40,7 @@ export const decrypt = (cipher: unknown): unknown | null => {
 
 // Utilidades para lectura, escritura y eliminación de Cookies del navegador
 const setCookie = (name: string, value: string, days = 7) => {
+	if (typeof document === 'undefined' || typeof window === 'undefined') return;
 	try {
 		let expires = '';
 		if (days) {
@@ -56,6 +57,7 @@ const setCookie = (name: string, value: string, days = 7) => {
 };
 
 const getCookie = (name: string) => {
+	if (typeof document === 'undefined') return null;
 	try {
 		const nameEQ = encodeURIComponent(name) + '=';
 		const ca = document.cookie.split(';');
@@ -72,6 +74,7 @@ const getCookie = (name: string) => {
 };
 
 const deleteCookie = (name: string) => {
+	if (typeof document === 'undefined') return;
 	try {
 		document.cookie = `${encodeURIComponent(name)}=; Max-Age=-99999999; Path=/; SameSite=Lax`;
 	} catch (err) {
@@ -80,7 +83,7 @@ const deleteCookie = (name: string) => {
 };
 
 export const secureStorage = {
-	setItem: (key: string, value: string) => {
+	setItem: (key: string, value: unknown) => {
 		// Si el valor es nulo o indefinido, eliminamos
 		if (value === null || value === undefined) {
 			deleteCookie(key);

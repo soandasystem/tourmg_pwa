@@ -6,27 +6,7 @@
 	import { campoStore, campoActions } from '../../stores/campoStore';
 	import api from '../../lib/apis';
 	import dayjs from 'dayjs';
-
-	interface User {
-		id: number;
-		schema: string;
-		nombre?: string;
-		email?: string;
-	}
-
-	interface Trabajo {
-		id: number;
-		nombre: string;
-		estado: string;
-		fecha: string;
-		grupo: string;
-	}
-
-	interface ApiResponse<T> {
-		status: string;
-		data?: T;
-		message?: string;
-	}
+	import type { User, Trabajo, ApiResponse } from '../../components/types';
 
 	let trabajos = $state<Trabajo[]>([]);
 	let loading = $state(true);

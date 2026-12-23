@@ -1,27 +1,27 @@
-<script>
+<script lang="ts">
+	import { goto } from '$app/navigation';
 	import { authStore, logout } from '../stores/auth';
-	import { tenantStore } from '../stores/tenant';
-	import { navigate } from 'svelte-routing';
-	import { ROOT_URL } from '../lib/apis';
 	import { secureStorage } from '../lib/secureStore';
 	import { isSidebarOpen } from '../stores/sidebarStore';
+
 	const IMAGE_BASE = import.meta.env.VITE_FRURL || 'http://localhost:5173';
 
-	$: idcl = $tenantStore;
-	$: user = $authStore.user;
-	$: codeCompany = secureStorage.getItem('codecompany') || (user && user.codecompany) || '';
+	let user = $derived($authStore.user);
+	let codeCompany = $derived(
+		(secureStorage.getItem('codecompany') as string | null) || user?.codecompany || ''
+	);
 
 	// URL dinámica para el logo
-	$: logoUrl = codeCompany ? `${IMAGE_BASE}/login_logo_${codeCompany}.png` : '';
+	let logoUrl = $derived(codeCompany ? `${IMAGE_BASE}/login_logo_${codeCompany}.png` : '');
 
 	function handleLogout() {
 		logout();
-		navigate(`/login`);
+		goto('/login', { replace: true });
 	}
 </script>
 
 <header class="app-header">
-	<div class="header-left" class:sidebar-closed={!$isSidebarOpen}>
+	<div class={['header-left', !$isSidebarOpen && 'sidebar-closed']}>
 		{#if logoUrl}
 			<div class="logo-wrapper">
 				<img src={logoUrl} alt="Company Logo" class="company-logo" />
@@ -38,18 +38,18 @@
 		{#if user}
 			<div class="user-info">
 				<div class="user-details">
-					<span class="user-name">{user.username || 'Usuario'}</span>
-					<span class="user-role">{user.profile_name || 'Staff'}</span>
+					<span class="user-name">{user.name || user.username || 'Usuario'}</span>
+					<span class="user-role">{user.position || 'Staff'}</span>
 				</div>
 				<div class="user-avatar">
-					{user.username ? user.username[0].toUpperCase() : 'U'}
+					{(user.name || user.username || 'U')[0].toUpperCase()}
 				</div>
 			</div>
 		{/if}
 
 		<div class="divider"></div>
 
-		<button class="logout-btn" on:click={handleLogout} title="Cerrar Sesión">
+		<button type="button" class="logout-btn" onclick={handleLogout} title="Cerrar Sesión">
 			<span>Salir</span>
 			<i class="fa fa-sign-out"></i>
 		</button>
