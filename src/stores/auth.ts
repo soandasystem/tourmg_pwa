@@ -8,7 +8,7 @@ export interface AuthUser {
 	position?: string;
 	company?: number | string;
 	schema: string;
-	plancode?: string;
+	plancode?: string | number;
 	rol_id?: number | string;
 	codecompany?: string;
 	sale?: number | string;

@@ -15,17 +15,21 @@
 	let user = $derived($authStore.user as User | null);
 
 	onMount(async () => {
-		await cargarTrabajos();
+		await cargarInformacion();
 	});
 
-	async function cargarTrabajos() {
+	async function cargarInformacion() {
 		loading = true;
 		error = '';
 		try {
 			const schema = user?.schema ?? 'global';
-			const res = (await api.getData('campo/trabajos', '', '', 0, schema)) as ApiResponse<
-				Trabajo[]
-			>;
+			const res = (await api.getData(
+				'sale',
+				'',
+				'trip_coordinator=demo',
+				0,
+				schema
+			)) as ApiResponse<Trabajo[]>;
 			if (res.status === 'success') {
 				trabajos = res.data ?? [];
 			} else {
@@ -67,19 +71,6 @@
 			<h1 class="section-title">🗺️ Mis Trabajos</h1>
 			<p class="section-sub">Salidas y excursiones asignadas</p>
 		</div>
-		<button class="btn-nuevo" onclick={() => goto('/campo/trabajo/nueva')}>
-			<svg
-				width="18"
-				height="18"
-				viewBox="0 0 24 24"
-				fill="none"
-				stroke="currentColor"
-				stroke-width="2.5"
-			>
-				<line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" />
-			</svg>
-			Nuevo
-		</button>
 	</div>
 
 	{#if loading}
@@ -99,7 +90,6 @@
 	{:else}
 		<div class="trabajos-list">
 			{#each trabajos as t}
-				{@const badge = estadoBadge(t.estado)}
 				<button class="trabajo-card" onclick={() => abrirTrabajo(t)}>
 					<div class="trabajo-icon">🎯</div>
 					<div class="trabajo-info">
@@ -110,7 +100,7 @@
 						{#if t.grupo}<span class="trabajo-grupo">👥 {t.grupo}</span>{/if}
 					</div>
 					<div class="trabajo-right">
-						<span class="badge class:={badge.cls}">{badge.label}</span>
+						<span class="badge {estadoBadge(t.estado).cls}">{estadoBadge(t.estado).label}</span>
 						<svg
 							width="16"
 							height="16"

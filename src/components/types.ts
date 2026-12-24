@@ -1,3 +1,11 @@
+export interface CompanyRecord {
+	id: number | string;
+	identificador?: string;
+	schema_name?: string;
+	plancode_id?: number | string;
+	subdominio?: string;
+}
+
 export interface TokenPayload {
 	token?: string;
 	data?: {

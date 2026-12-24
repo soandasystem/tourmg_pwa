@@ -7,38 +7,82 @@
 	import { secureStorage } from '../lib/secureStore';
 	import { authStore, login, type AuthUser } from '../stores/auth';
 	import { tenantStore } from '../stores/tenant';
-	import type { TokenPayload, UserRecord, CourseRecord } from '../components/types';
+	import { clearOpeningStore } from '../stores/openingStore';
+	import type { CompanyRecord, TokenPayload, UserRecord } from '../components/types';
 
+	const IMAGE_BASE = import.meta.env.VITE_FRURL || 'http://localhost:5173';
 	const HASH_KEY = import.meta.env.VITE_HASH_KEY || '749d50a656fb9';
 
 	let codeCompany = $state('');
-	let companyId = $state('');
-	let plan = $state('');
+	let schemaName = $state('global');
+	let companyImage = $state('');
+	let imageLoaded = $state(false);
+	let imageError = $state(false);
+
 	let username = $state('');
 	let password = $state('');
 	let showPassword = $state(false);
 	let loading = $state(false);
 	let errorMessage = $state('');
 
-	onMount(() => {
-		if ($authStore.isAuthenticated) {
-			goto('/campo', { replace: true });
-			return;
-		}
+	async function fetchData() {
+		// Reiniciar para que el <img> reintente al cambiar company
+		imageLoaded = false;
+		imageError = false;
 
 		const queryIdcl =
-			page.url.searchParams.get('idcl') ||
-			page.url.searchParams.get('empresa') ||
-			$tenantStore ||
-			(secureStorage.getItem('codecompany') as string | null) ||
-			'';
+			page.url.searchParams.get('idcl') || page.url.searchParams.get('empresa') || '';
+		const rawValue = queryIdcl || $tenantStore || '';
 
-		const queryCompanyId = page.url.searchParams.get('company_id') || '';
-		const queryPlan = page.url.searchParams.get('plan') || '';
+		if (rawValue) {
+			try {
+				const respComp = await api.getData(
+					'company',
+					'',
+					`subdominio=${encodeURIComponent(rawValue)}`,
+					0,
+					'global'
+				);
 
-		if (queryIdcl) codeCompany = queryIdcl;
-		if (queryCompanyId) companyId = queryCompanyId;
-		if (queryPlan) plan = queryPlan;
+				if (
+					respComp.status === 'success' &&
+					Array.isArray(respComp.data) &&
+					respComp.data.length > 0
+				) {
+					const company = respComp.data[0] as CompanyRecord;
+					codeCompany = company.identificador || '';
+					schemaName = company.schema_name || 'global';
+					if (company.identificador) {
+						secureStorage.setItem('codecompany', company.identificador);
+					}
+				}
+			} catch (err) {
+				console.warn('[Login] No se pudo obtener la información de la compañía:', err);
+			}
+		}
+
+		if (codeCompany) {
+			companyImage = `${IMAGE_BASE}/login_logo_${codeCompany}.png`;
+		}
+	}
+
+	function handleImageError() {
+		console.warn('Logotipo no encontrado, se utilizará una alternativa');
+		imageError = true;
+		companyImage = '';
+	}
+
+	onMount(() => {
+		// Limpiar sesión previa
+		secureStorage.removeItem('_tk_');
+		secureStorage.removeItem('_us_');
+		authStore.set({
+			isAuthenticated: false,
+			token: null,
+			user: null
+		});
+		clearOpeningStore();
+		fetchData();
 	});
 
 	function extractToken(response: { status: string; data: unknown }): string {
@@ -66,7 +110,6 @@
 		const trimmedUser = username.trim();
 		const trimmedPass = password;
 		const trimmedCode = codeCompany.trim();
-		const schemaName = trimmedCode || 'global';
 
 		if (!trimmedUser || !trimmedPass) {
 			errorMessage = 'Ingresa tu usuario y contraseña para continuar.';
@@ -76,11 +119,26 @@
 		loading = true;
 
 		try {
-			let authToken = '';
-			let userData: AuthUser | null = null;
-			let loginStatus: 'success' | 'error' = 'error';
+			// 1. Buscar parámetros de la compañía
+			let activeSchema = schemaName || 'global';
+			let plan: number | string = 0;
 
-			// 1. Intento de inicio de sesión como usuario del sistema
+			if (trimmedCode && trimmedCode !== 'GRL_999') {
+				const companyParams = `identificador=${encodeURIComponent(trimmedCode)}`;
+				const companyResp = await api.getData('company', '', companyParams, 0, 'global');
+
+				if (
+					companyResp.status === 'success' &&
+					Array.isArray(companyResp.data) &&
+					companyResp.data.length > 0
+				) {
+					const company = companyResp.data[0] as CompanyRecord;
+					activeSchema = company.schema_name || activeSchema;
+					plan = company.plancode_id ?? 0;
+				}
+			}
+
+			// 2. Login con Usuario y Clave
 			const hashedPassword = CryptoJS.HmacMD5(trimmedPass, HASH_KEY).toString();
 			const userPayload = {
 				login_type: 'user',
@@ -88,96 +146,41 @@
 				password: hashedPassword
 			};
 
-			const tokenResponse = await api.setData('login', userPayload, '', 0, schemaName);
-			authToken = extractToken(tokenResponse);
+			const tokenResponse = await api.setData('login', userPayload, '', 0, activeSchema);
+			const authToken = extractToken(tokenResponse);
 
 			if (authToken) {
 				secureStorage.setItem('_tk_', authToken);
 			} else {
 				secureStorage.removeItem('_tk_');
+				errorMessage = 'No se ha logrado encontrar el usuario en el sistema.';
+				return;
 			}
 
 			const queryParams = `active=1&username=${encodeURIComponent(trimmedUser)}&password=${encodeURIComponent(hashedPassword)}`;
-			const resp = await api.getData('users', '', queryParams, 0, schemaName);
+			const resp = await api.getData('users', '', queryParams, 0, activeSchema);
 
-			if (
-				authToken &&
-				resp.status === 'success' &&
-				Array.isArray(resp.data) &&
-				resp.data.length > 0
-			) {
+			if (resp.status === 'success' && Array.isArray(resp.data) && resp.data.length > 0) {
 				const user = resp.data[0] as UserRecord;
-				userData = {
+				const userData: AuthUser = {
 					id: user.id,
 					name: user.name,
 					username: user.username,
 					position: user.rol?.description || 'Otro',
 					company: user.company_id,
-					schema: schemaName,
+					schema: activeSchema,
 					plancode: plan,
 					rol_id: user.roles_id,
 					codecompany: trimmedCode,
 					permissions: parsePermissions(user.rol?.permissions)
 				};
-				loginStatus = 'success';
-			} else {
-				// 2. Fallback: buscar en "curso" (Apoderados)
-				const cleanRut = trimmedUser.replace(/\./g, '');
-				const apoderadoPass = cleanRut.substring(0, 4);
-				const hashedApoPass = CryptoJS.MD5(apoderadoPass).toString();
 
-				const apoPayload = {
-					login_type: 'course',
-					rutapod: trimmedUser.toUpperCase(),
-					password: hashedApoPass
-				};
-
-				const apoTokenResponse = await api.setData('login', apoPayload, '', 0, schemaName);
-				authToken = extractToken(apoTokenResponse);
-
-				if (authToken) {
-					secureStorage.setItem('_tk_', authToken);
-				} else {
-					secureStorage.removeItem('_tk_');
-				}
-
-				const apoParams = new URLSearchParams({
-					rutapod: trimmedUser.toUpperCase(),
-					password: hashedApoPass
-				});
-				if (companyId) {
-					apoParams.set('company_id', companyId);
-				}
-
-				const apoResp = await api.getData('curso', '', apoParams.toString(), 0, schemaName);
-
-				if (
-					authToken &&
-					apoResp.status === 'success' &&
-					Array.isArray(apoResp.data) &&
-					apoResp.data.length > 0
-				) {
-					const course = apoResp.data[0] as CourseRecord;
-					userData = {
-						id: course.id,
-						name: course.nombreapod,
-						position: 'Apoderado',
-						company: course.company_id,
-						schema: schemaName,
-						plancode: plan,
-						sale: course.sale_id,
-						userrut: course.rutapod,
-						codecompany: trimmedCode
-					};
-					loginStatus = 'success';
-				}
-			}
-
-			if (loginStatus === 'success' && authToken && userData) {
+				schemaName = activeSchema;
 				if (trimmedCode) {
 					tenantStore.set(trimmedCode);
 					secureStorage.setItem('codecompany', trimmedCode);
 				}
+
 				login(authToken, userData);
 				await goto('/campo', { replace: true });
 			} else {
@@ -200,19 +203,29 @@
 		<section class="brand-panel" aria-hidden="true">
 			<div class="brand-badge">TourManager PWA</div>
 			<div class="brand-content">
-				<div class="brand-icon">
-					<svg
-						width="40"
-						height="40"
-						viewBox="0 0 24 24"
-						fill="none"
-						stroke="currentColor"
-						stroke-width="1.8"
-					>
-						<circle cx="12" cy="12" r="10" />
-						<polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" />
-					</svg>
-				</div>
+				{#if companyImage && !imageError}
+					<img
+						src={companyImage}
+						alt="Logo de la empresa"
+						class={['company-logo', imageLoaded && 'loaded']}
+						onload={() => (imageLoaded = true)}
+						onerror={handleImageError}
+					/>
+				{:else}
+					<div class="brand-icon">
+						<svg
+							width="40"
+							height="40"
+							viewBox="0 0 24 24"
+							fill="none"
+							stroke="currentColor"
+							stroke-width="1.8"
+						>
+							<circle cx="12" cy="12" r="10" />
+							<polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" />
+						</svg>
+					</div>
+				{/if}
 				<h2>Módulo de Campo</h2>
 				<p>
 					Gestiona salidas, asistencia, actividades y seguimiento de grupos desde cualquier
@@ -250,7 +263,6 @@
 
 			<header class="form-header">
 				<h1>Iniciar sesión</h1>
-				<p>Ingresa tus credenciales para acceder a tus trabajos asignados.</p>
 			</header>
 
 			{#if errorMessage}
@@ -272,23 +284,6 @@
 			{/if}
 
 			<form onsubmit={handleLogin} novalidate>
-				<div class="field-group">
-					<label for="code-company">
-						Código de empresa <span class="optional">(opcional)</span>
-					</label>
-					<input
-						id="code-company"
-						name="codeCompany"
-						type="text"
-						placeholder="Ej: demo"
-						autocomplete="organization"
-						autocapitalize="none"
-						enterkeyhint="next"
-						bind:value={codeCompany}
-						disabled={loading}
-					/>
-				</div>
-
 				<div class="field-group">
 					<label for="username">Usuario o RUT</label>
 					<input
@@ -455,6 +450,19 @@
 		gap: 16px;
 	}
 
+	.company-logo {
+		max-width: 190px;
+		max-height: 76px;
+		object-fit: contain;
+		object-position: left center;
+		opacity: 0;
+		transition: opacity 0.25s ease;
+	}
+
+	.company-logo.loaded {
+		opacity: 1;
+	}
+
 	.brand-icon {
 		width: 68px;
 		height: 68px;
@@ -541,13 +549,6 @@
 		color: #f8fafc;
 	}
 
-	.form-header p {
-		margin: 0;
-		font-size: 0.9rem;
-		color: #94a3b8;
-		line-height: 1.45;
-	}
-
 	.error-banner {
 		display: flex;
 		align-items: flex-start;
@@ -583,11 +584,6 @@
 		font-size: 0.85rem;
 		font-weight: 600;
 		color: #cbd5e1;
-	}
-
-	.optional {
-		font-weight: 400;
-		color: #64748b;
 	}
 
 	input {
