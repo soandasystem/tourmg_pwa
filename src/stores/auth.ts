@@ -14,6 +14,7 @@ export interface AuthUser {
 	sale?: number | string;
 	userrut?: string;
 	permissions?: Record<string, string[]>;
+	tripcoordinator?: string;
 }
 
 // Ahora cargamos los datos de forma desencriptada

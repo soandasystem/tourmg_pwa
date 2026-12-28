@@ -7,7 +7,6 @@
 	import { secureStorage } from '../lib/secureStore';
 	import { authStore, login, type AuthUser } from '../stores/auth';
 	import { tenantStore } from '../stores/tenant';
-	import { clearOpeningStore } from '../stores/openingStore';
 	import type { CompanyRecord, TokenPayload, UserRecord } from '../components/types';
 
 	const IMAGE_BASE = import.meta.env.VITE_FRURL || 'http://localhost:5173';
@@ -81,7 +80,6 @@
 			token: null,
 			user: null
 		});
-		clearOpeningStore();
 		fetchData();
 	});
 
@@ -172,7 +170,8 @@
 					plancode: plan,
 					rol_id: user.roles_id,
 					codecompany: trimmedCode,
-					permissions: parsePermissions(user.rol?.permissions)
+					permissions: parsePermissions(user.rol?.permissions),
+					tripcoordinator: user.username
 				};
 
 				schemaName = activeSchema;

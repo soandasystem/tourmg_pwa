@@ -37,10 +37,40 @@
 	</div>
 	<div class="sidebar-menu-inner">
 		<ul class="main-menu">
-			<li class={activePath.startsWith('/campo') ? 'active' : ''}>
+			<li class={activePath === '/campo' ? 'active' : ''}>
 				<a href="/campo">
 					<i class="fa fa-compass"></i>
-					<span class="title">Campo</span>
+					<span class="title">Dashboard</span>
+				</a>
+			</li>
+
+			<li class="menu-divider">Operación en Campo</li>
+
+			<li class={activePath.startsWith('/campo/asistencia/lista') ? 'active' : ''}>
+				<a href="/campo/asistencia/lista">
+					<i class="fa fa-users"></i>
+					<span class="title">Listado de pasajeros</span>
+				</a>
+			</li>
+
+			<li class={activePath.startsWith('/campo/asistencia/qr') ? 'active' : ''}>
+				<a href="/campo/asistencia/qr">
+					<i class="fa fa-qrcode"></i>
+					<span class="title">Contar y verificar (QR)</span>
+				</a>
+			</li>
+
+			<li class={activePath.startsWith('/campo/actividades') ? 'active' : ''}>
+				<a href="/campo/actividades">
+					<i class="fa fa-camera"></i>
+					<span class="title">Actividades y fotos</span>
+				</a>
+			</li>
+
+			<li class={activePath.startsWith('/campo/ficha') ? 'active' : ''}>
+				<a href="/campo/ficha">
+					<i class="fa fa-medkit"></i>
+					<span class="title">Info y ficha médica</span>
 				</a>
 			</li>
 		</ul>

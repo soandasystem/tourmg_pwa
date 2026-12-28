@@ -4,17 +4,18 @@
 	let { activePath = '' }: { activePath?: string } = $props();
 
 	const navItems = [
-		{ path: '/campo', icon: '🗺️', label: 'Trabajos' },
-		{ path: '/campo/asistencia/lista', icon: '✅', label: 'Asistencia' },
-		{ path: '/campo/ficha', icon: '🏥', label: 'Ficha' },
-		{ path: '/campo/identificacion', icon: '🪪', label: 'Identificar' }
+		{ path: '/campo', icon: '🗺️', label: 'Inicio' },
+		{ path: '/campo/asistencia/lista', icon: '👥', label: 'Pasajeros' },
+		{ path: '/campo/asistencia/qr', icon: '📷', label: 'QR' },
+		{ path: '/campo/actividades', icon: '📸', label: 'Actividades' },
+		{ path: '/campo/ficha', icon: '🏥', label: 'Ficha' }
 	];
 
 	function isActive(path: string) {
-		return (
-			activePath.startsWith(path) &&
-			(path !== '/campo' || activePath === '/campo' || activePath.startsWith('/campo/trabajo'))
-		);
+		if (path === '/campo') {
+			return activePath === '/campo' || activePath.startsWith('/campo/trabajo');
+		}
+		return activePath.startsWith(path);
 	}
 </script>
 
