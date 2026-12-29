@@ -106,6 +106,7 @@ export interface Activity {
 	location?: string;
 	programs_id?: number | string;
 	company_id?: number | string;
+	Done?: boolean | number | string;
 }
 
 export interface PasajeroCurso {
@@ -115,6 +116,48 @@ export interface PasajeroCurso {
 	rutalumno?: string;
 	pasaporte?: string;
 	nombrealumno?: string;
+}
+
+export interface FichaMedica {
+	id?: number | string;
+	sale_id?: number | string;
+	curso_id?: number | string;
+	company_id?: number | string;
+	grupo_sanguineo?: string;
+	edad?: number | string;
+	peso?: number | string;
+	estatura?: number | string;
+	hipertension?: boolean | number | string;
+	diabetes?: boolean | number | string;
+	asma?: boolean | number | string;
+	epilepsia?: boolean | number | string;
+	arritmias?: boolean | number | string;
+	enfermedades_cardiacas?: boolean | number | string;
+	enfermedades_respiratorias?: boolean | number | string;
+	enfermedades_renales?: boolean | number | string;
+	otras_enfermedades?: string;
+	bajo_tratamiento?: string;
+	diagnostico?: string;
+	medicamentos_tratamiento?: string;
+	dosis_tratamiento?: string;
+	alergia_medicamentos?: string;
+	alergia_alimentos?: boolean | number | string;
+	alergia_insectos?: boolean | number | string;
+	alergia_otras?: boolean | number | string;
+	dificultad_movilidad?: string;
+	asistencia_movilidad?: string;
+	asistencia_especial?: string;
+	vegetariano?: boolean | number | string;
+	vegano?: boolean | number | string;
+	celiaco?: boolean | number | string;
+	intolerancia_lactosa?: boolean | number | string;
+	diabetico_alim?: boolean | number | string;
+	otra_restriccion_alim?: string;
+	contacto_nombre?: string;
+	contacto_relacion?: string;
+	contacto_telefono1?: string;
+	contacto_telefono2?: string;
+	observaciones?: string;
 }
 
 export interface ApiResponse<T = unknown> {

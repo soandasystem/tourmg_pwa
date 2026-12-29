@@ -39,7 +39,10 @@
 	}
 
 	function normalizeRut(str: string | undefined | null): string {
-		return (str ?? '').toString().replace(/[\s.-]/g, '').toUpperCase();
+		return (str ?? '')
+			.toString()
+			.replace(/[\s.-]/g, '')
+			.toUpperCase();
 	}
 
 	function getPasajeroKey(p: PasajeroCurso): string {
@@ -185,7 +188,7 @@
 			feedback = {
 				tipo: 'error',
 				titulo: 'QR inválido',
-				detalle: 'El código escaneado no contiene un RUT válido.'
+				detalle: 'El código escaneado no contiene información válida.'
 			};
 			return;
 		}
@@ -195,7 +198,7 @@
 			feedback = {
 				tipo: 'error',
 				titulo: 'Pasajero no encontrado',
-				detalle: `No se encontró ningún pasajero en este viaje con RUT "${candidate}".`
+				detalle: `No se encontró ningún pasajero en este viaje "${candidate}".`
 			};
 			return;
 		}
@@ -297,7 +300,7 @@
 		<!-- Escáner QR + Búsqueda manual -->
 		<div class="capture-grid">
 			<section class="panel-card">
-				<h2 class="panel-title">Escáner QR (RUT)</h2>
+				<h2 class="panel-title">Escáner QR</h2>
 				<p class="panel-sub">Apunta la cámara al código QR del pasajero para contarlo.</p>
 				<QrScanner continuous={true} label="Iniciar escáner QR" onscan={handleQrScan} />
 			</section>
@@ -416,7 +419,11 @@
 	.qr-view {
 		padding: 16px;
 		min-height: 100%;
-		font-family: 'Inter', system-ui, -apple-system, sans-serif;
+		font-family:
+			'Inter',
+			system-ui,
+			-apple-system,
+			sans-serif;
 		color: #e2e8f0;
 		display: flex;
 		flex-direction: column;
