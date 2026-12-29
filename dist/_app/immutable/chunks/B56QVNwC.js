@@ -1,0 +1,1 @@
+import{i as e}from"./DrcnEqjs.js";import"./CeBGwvSv.js";var t=typeof window<`u`&&localStorage.getItem(`idcl`)||``,n=e(t);n.subscribe(e=>{typeof window<`u`&&e&&localStorage.setItem(`idcl`,e)});export{n as t};

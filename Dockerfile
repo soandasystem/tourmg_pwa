@@ -1,57 +1,44 @@
-# Etapa 1: Construcción (Build) comienza
+# Etapa 1: Construcción (Build)
 FROM node:22-alpine AS build
 
-# Crear directorio de trabajo
 WORKDIR /app
 
-# Copiar archivos de dependencias
+# Copiar archivos de dependencias e instalar de forma reproducible
 COPY package*.json ./
+RUN npm ci
 
-# Instalar dependencias
-RUN npm install
-
-# Copiar todo el código del proyecto
+# Copiar el código fuente del proyecto
 COPY . .
 
-# Variables recibidas desde Render
+# Variables de entorno recibidas en tiempo de build (ej. desde Render)
 ARG VITE_API_BASE_URL
 ARG VITE_RENDER
 ARG VITE_DGOCEAN
 ARG VITE_FRURL
 ARG VITE_S3URL
+ARG VITE_HASH_KEY
+ARG VITE_SECRET_KEY
 
-# Convertirlas en variables de entorno para Vite
 ENV VITE_API_BASE_URL=$VITE_API_BASE_URL
 ENV VITE_RENDER=$VITE_RENDER
 ENV VITE_DGOCEAN=$VITE_DGOCEAN
 ENV VITE_FRURL=$VITE_FRURL
 ENV VITE_S3URL=$VITE_S3URL
+ENV VITE_HASH_KEY=$VITE_HASH_KEY
+ENV VITE_SECRET_KEY=$VITE_SECRET_KEY
 
-RUN printenv | grep VITE
-
-# Construir la aplicación (esto generará la carpeta "dist")
+# Construir la aplicación estática (SvelteKit adapter-static genera /app/dist)
 RUN npm run build
 
 # Etapa 2: Servidor web de producción (Nginx)
 FROM nginx:alpine
 
-# Copiar los archivos compilados de la etapa anterior a Nginx
+# Copiar los archivos compilados a Nginx
 COPY --from=build /app/dist /usr/share/nginx/html
 
-# Configurar Nginx para que funcione correctamente con Svelte Routing (Single Page Application)
-# Esto hace que cualquier URL (ej: /payment) redirija siempre al index.html
-#RUN echo "server {\n\
-#    listen 80;\n\
-#    location / {\n\
-#        root /usr/share/nginx/html;\n\
-#        index index.html index.htm;\n\
-#        try_files \$uri \$uri/ /index.html;\n\
-#    }\n\
-#}" > /etc/nginx/conf.d/default.conf
-#el run lo reemplace por esta linea
+# Configuración SPA (redirige rutas como /login o /campo a index.html)
 COPY default.conf /etc/nginx/conf.d/default.conf
-# Exponer el puerto 80
+
 EXPOSE 80
 
-# Iniciar Nginx
 CMD ["nginx", "-g", "daemon off;"]

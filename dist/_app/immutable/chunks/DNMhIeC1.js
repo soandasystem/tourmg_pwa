@@ -1,0 +1,1 @@
+import{i as e}from"./DrcnEqjs.js";import"./CeBGwvSv.js";var t=e({trabajoActual:null,actividadActual:null,grupoAlumnos:[],asistencia:{},fotosPendientes:[]});export{t};
