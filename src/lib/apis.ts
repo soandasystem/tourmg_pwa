@@ -25,20 +25,13 @@ interface ApiResponse<T = unknown> {
 	message: string;
 }
 const getApiEndpoint = () => {
-	if (import.meta.env.DEV) {
-		return '/proxy-api/v3.5';
-	}
-
 	const apiBaseUrl = import.meta.env.VITE_API_BASE_URL;
-	if (apiBaseUrl && !apiBaseUrl.startsWith('/proxy-api')) {
-		return apiBaseUrl;
+	if (apiBaseUrl) {
+		return apiBaseUrl.replace(/\/$/, '');
 	}
 
-	const renderUrl = import.meta.env.VITE_RENDER || 'https://tourmg-go.onrender.com';
-	if (renderUrl.includes('/api')) {
-		return renderUrl;
-	}
-	return `${renderUrl.replace(/\/$/, '')}/api/v3.5`;
+	// Por defecto usa el proxy (Vite en dev, Nginx en prod) para evitar errores de CORS
+	return '/proxy-api/v3.5';
 };
 
 export const RENDER_ENDPOINT = getApiEndpoint();
