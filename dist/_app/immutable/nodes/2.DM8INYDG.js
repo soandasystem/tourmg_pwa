@@ -1,0 +1,1 @@
+import{K as e,_ as t,n,q as r,r as i}from"../chunks/DrcnEqjs.js";import{t as a}from"../chunks/CSAe0ZOy.js";import{t as o}from"../chunks/DeUHqSsM.js";function s(s,c){r(c,!0);let l=()=>i(o,`$authStore`,u),[u,d]=n();t(()=>{a(l().isAuthenticated?`/campo`:`/login`,{replace:!0})}),e(),d()}export{s as component};

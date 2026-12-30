@@ -46,6 +46,9 @@ export const login = (token: string, user: AuthUser) => {
 export const logout = () => {
 	secureStorage.removeItem('_tk_');
 	secureStorage.removeItem('_us_');
+	if (typeof window !== 'undefined') {
+		localStorage.removeItem('last_activity');
+	}
 	authStore.set({
 		isAuthenticated: false,
 		token: null,
